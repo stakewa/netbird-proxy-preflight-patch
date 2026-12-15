@@ -1,19 +1,19 @@
 diff --git a/proxy/internal/auth/middleware.go b/proxy/internal/auth/middleware.go
-index 7b12d82c..5f1fe98f 100644
+index 5a244b56a..e89e2c859 100644
 --- a/proxy/internal/auth/middleware.go
 +++ b/proxy/internal/auth/middleware.go
-@@ -601,6 +601,14 @@ func (mw *Middleware) forwardWithHeaderAuth(w http.ResponseWriter, r *http.Reque
- 			continue
- 		}
- 
-+		// Always forward CORS preflight requests.
-+		if r.Method == http.MethodOptions &&
-+			r.Header.Get("Origin") != "" &&
-+			r.Header.Get("Access-Control-Request-Method") != "" {
-+			next.ServeHTTP(w, r)
-+			return true
-+		}
+@@ -683,6 +683,14 @@ func isTunnelSourceIP(ip netip.Addr) bool {
+ // throttled; unseen values pass through the header limiter before the
+ // argon2id work, which bounds both guessing and the CPU and memory it costs.
+ func (mw *Middleware) forwardWithHeaderAuth(w http.ResponseWriter, r *http.Request, config DomainConfig, next http.Handler) bool {
++	// Always forward CORS preflight requests.
++	if r.Method == http.MethodOptions &&
++		r.Header.Get("Origin") != "" &&
++		r.Header.Get("Access-Control-Request-Method") != "" {
++		next.ServeHTTP(w, r)
++		return true
++	}
 +
- 		present, matched, unusable := hdr.Verify(r)
- 		if matched {
- 			if cd := proxy.CapturedDataFromContext(r.Context()); cd != nil {
+ 	presented := presentedHeaders(r, config)
+ 	if len(presented) == 0 {
+ 		return false
